@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="landing-page">
+    <div class="landing-hero">
+        <div class="landing-hero-copy">
+            <span class="landing-eyebrow"><span></span> AI comment safety</span>
+            <h1>Make online conversations <span>safer.</span></h1>
+            <p>Screen comments for harmful language with a clear, easy-to-understand analysis.</p>
+            <a href="{{ url_for('complaint') }}" class="btn btn-primary landing-cta">Open comment detector <span aria-hidden="true">→</span></a>
+            <div class="landing-privacy"><span aria-hidden="true">✦</span> Paste a comment or explore sample analysis results.</div>
+        </div>
+        <div class="landing-visual" aria-hidden="true">
+            <div class="landing-orbit landing-orbit-one"></div>
+            <div class="landing-orbit landing-orbit-two"></div>
+            <div class="landing-shield">✓</div>
+            <div class="landing-signal landing-signal-top">Language analysis</div>
+            <div class="landing-signal landing-signal-bottom">Review with context</div>
+        </div>
+    </div>
+
+    <div class="landing-features">
+        <article class="landing-feature">
+            <span class="landing-feature-icon">01</span>
+            <div>
+                <h2>Paste a comment</h2>
+                <p>Add text and select a platform context. No account connection required.</p>
+            </div>
+        </article>
+        <article class="landing-feature">
+            <span class="landing-feature-icon feature-icon-violet">02</span>
+            <div>
+                <h2>See a clear result</h2>
+                <p>Review the detected category, confidence, and highlighted language.</p>
+            </div>
+        </article>
+        <article class="landing-feature">
+            <span class="landing-feature-icon feature-icon-green">03</span>
+            <div>
+                <h2>Use your judgment</h2>
+                <p>AI can miss context. Treat results as guidance, not a final decision.</p>
+            </div>
+        </article>
+    </div>
+
+    <p class="landing-status">
+        <span class="{% if db_ok %}landing-status-dot{% else %}landing-status-dot landing-status-offline{% endif %}"></span>
+        {% if db_ok %}Analysis service ready{% else %}Analysis service available{% endif %}
+        <span class="landing-status-divider">·</span> Automated results should be reviewed in context.
+    </p>
+</section>
+{% endblock %}

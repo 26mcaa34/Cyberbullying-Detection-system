@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Comment Detector{% endblock %}
+
+{% block content %}
+<div class="comment-detection-page">
+    <header class="comment-hero">
+        <div class="comment-hero-copy">
+            <span class="comment-eyebrow"><span></span> AI-powered text analysis</span>
+            <h1>Comment safety, <span>made clear.</span></h1>
+            <p>Analyze a comment for abusive or harmful language and get a clear result in seconds.</p>
+        </div>
+        <div class="comment-engine-status"><span></span> Detection engine ready</div>
+        <div class="comment-hero-art" aria-hidden="true">◎</div>
+    </header>
+
+    <section class="comment-workspace">
+        <div class="comment-input-panel">
+            <div class="comment-panel-heading">
+                <div>
+                    <span class="comment-step-label">COMMENT ANALYZER</span>
+                    <h2>Check a comment</h2>
+                    <p>Paste a comment below to review its language.</p>
+                </div>
+                <span class="comment-panel-icon" aria-hidden="true">⌕</span>
+            </div>
+
+            <div class="comment-platform-select">
+                <span class="comment-field-label">Open your platform</span>
+                <div class="platform-bar" aria-label="Open a social media platform">
+                    <a class="platform-pill" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" onclick="selectPlatform('Instagram', this)">
+                        <span class="platform-icon">◎</span> Instagram <span class="platform-link-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a class="platform-pill" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer" onclick="selectPlatform('WhatsApp', this)">
+                        <span class="platform-icon">◉</span> WhatsApp <span class="platform-link-arrow" aria-hidden="true">↗</span>
+                    </a>
+                    <a class="platform-pill active" href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-current="page" onclick="selectPlatform('Twitter', this)">
+                        <span class="platform-icon">𝕏</span> Twitter / X <span class="platform-link-arrow" aria-hidden="true">↗</span>
+                    </a>
+                </div>
+            </div>
+
+            <label class="comment-field-label" for="customSocialCommentInput">Comment text</label>
+            <textarea id="customSocialCommentInput" class="dark-input dark-textarea comment-textarea"
+                      rows="5" maxlength="2000"
+                      placeholder="Paste the comment you want to analyze…"></textarea>
+            <div class="comment-input-footer">
+                <span class="comment-input-hint">Up to 2,000 characters. Your text is analyzed by this application.</span>
+                <span id="commentCharacterCount">0 / 2000</span>
+            </div>
+
+            <div class="comment-form-actions">
+                <button type="button" class="btn-test-comment comment-analyze-button" onclick="testCustomSocialComment()">
+                    <span aria-hidden="true">✦</span> Analyze comment
+                </button>
+                <button type="button" class="comment-sample-button" onclick="fetchAndScanSocialFeed()">
+                    Load sample comments
+                </button>
+            </div>
+            <p id="commentAnalysisMessage" class="comment-analysis-message" role="status" aria-live="polite"></p>
+        </div>
+
+        <aside class="comment-info-panel">
+            <span class="comment-info-icon" aria-hidden="true">✳</span>
+            <h2>Understand the result</h2>
+            <p>The analyzer checks comment language for patterns associated with harassment and abusive content.</p>
+            <div class="comment-info-divider"></div>
+            <div class="comment-info-point"><span class="info-dot info-dot-red"></span><span><strong>Flagged</strong> comments may need moderator review.</span></div>
+            <div class="comment-info-point"><span class="info-dot info-dot-green"></span><span><strong>Clear</strong> means no matching harmful language was detected.</span></div>
+            <p class="comment-disclaimer">Automated results can be imperfect. Review context before taking action.</p>
+        </aside>
+    </section>
+
+    <section class="comment-results-panel" aria-labelledby="comment-results-title">
+        <div class="comment-results-heading">
+            <div>
+                <h2 id="comment-results-title">Analysis results</h2>
+                <p>Review your comment analysis and sample results here.</p>
+            </div>
+            <button type="button" class="btn-clear-feed" onclick="clearSocialFeed()">Clear results</button>
+        </div>
+
+        <div class="social-stats-bar comment-stats-bar" aria-label="Analysis summary">
+            <div class="stat-card">
+                <span class="stat-label">Comments analyzed</span>
+                <strong class="stat-value" id="statTotalScanned">0</strong>
+            </div>
+            <div class="stat-card stat-card-danger">
+                <span class="stat-label">Flagged for review</span>
+                <strong class="stat-value" id="statBadComments">0</strong>
+            </div>
+            <div class="stat-card stat-card-success">
+                <span class="stat-label">No issues detected</span>
+                <strong class="stat-value" id="statCleanComments">0</strong>
+            </div>
+        </div>
+
+        <div id="socialCommentsList" class="social-comments-list comment-results-list">
+            <div class="comment-empty-state">
+                <span aria-hidden="true">⌕</span>
+                <strong>No comments analyzed yet</strong>
+                <p>Paste a comment above and select <b>Analyze comment</b> to see its result.</p>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const input = document.getElementById("customSocialCommentInput");
+        const counter = document.getElementById("commentCharacterCount");
+        if (input && counter) {
+            input.addEventListener("input", function () {
+                counter.textContent = `${input.value.length} / 2000`;
+            });
+        }
+    });
+</script>
+{% endblock %}

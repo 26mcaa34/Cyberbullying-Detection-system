@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Report Detection Result{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 1rem auto;">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">🚩 Dispute / Report Detection Result</h2>
+                <p class="card-subtitle">Submit feedback or contest an automated prediction for administrative review</p>
+            </div>
+            <span class="badge badge-pending">Result #{{ data.result_id }}</span>
+        </div>
+
+        <!-- Target Message Summary -->
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+            <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">
+                Target Message (Submitted by {{ data.author }}):
+            </div>
+            <div style="font-size: 1.05rem; font-style: italic; color: var(--text-main); margin-bottom: 0.75rem;">
+                "{{ data.message_text }}"
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Current Classification:</span>
+                    {% if data.predicted_category == 'Cyberbullying' %}
+                        <span class="badge badge-cyberbullying">🚨 Cyberbullying</span>
+                    {% else %}
+                        <span class="badge badge-non-cyberbullying">✅ Non-Cyberbullying</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Confidence:</span>
+                    <strong>{{ data.confidence_score }}%</strong>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('report_result', result_id=data.result_id) }}">
+            <div class="form-group">
+                <label for="reason" class="form-label">Reason for Dispute / Feedback</label>
+                <textarea class="form-control" id="reason" name="reason" rows="4" placeholder="Explain why you believe this prediction was inaccurate or requires review (e.g. false positive, friendly sarcasm between classmates, or unrecognized offensive slang)..." required></textarea>
+                <div class="form-hint">Your dispute will be logged in the <code>reports</code> table and escalated to the administrator dashboard.</div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
+                <a href="{{ url_for('history') }}" class="btn btn-secondary">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    📤 Submit Report
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

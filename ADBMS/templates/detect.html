@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Analyze Message{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+
+    <!-- Input Card -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">🔍 Cyberbullying Detection Console</h2>
+                <p class="card-subtitle">Enter any comment or social message to evaluate toxic, abusive, or threatening content</p>
+            </div>
+            <span class="badge badge-reviewed">NLP + MySQL Active</span>
+        </div>
+
+        <!-- Sample Prompts for Quick Testing during Viva/Demonstration -->
+        <div style="margin-bottom: 0.75rem;">
+            <label class="form-label" style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">
+                ⚡ Quick Test Samples (Click to load):
+            </label>
+            <div class="sample-prompts">
+                <button type="button" class="sample-chip" data-text="You did an incredible job on the project presentation, congratulations!">
+                    🌟 Positive Praise
+                </button>
+                <button type="button" class="sample-chip" data-text="Can you please share the database lecture notes from yesterday?">
+                    📚 Academic Question
+                </button>
+                <button type="button" class="sample-chip" data-text="You are such a stupid idiot and nobody wants you around.">
+                    ⚠️ Abusive Insult
+                </button>
+                <button type="button" class="sample-chip" data-text="I will find you and beat you up after class you moron.">
+                    🚨 Violent Threat
+                </button>
+                <button type="button" class="sample-chip" data-text="Nobody likes you, get lost and disappear forever you waste of space.">
+                    🛑 Social Harassment
+                </button>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('detect') }}" id="detect-form">
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.4rem;">
+                    <label for="message_text" class="form-label" style="margin-bottom: 0;">Message / Comment Content</label>
+                    <span id="char-counter" style="font-size: 0.8rem; color: var(--text-muted);">0 characters</span>
+                </div>
+                <textarea class="form-control" id="message_text" name="message_text" placeholder="Type or paste a message to analyze..." rows="4" required>{{ message_text or '' }}</textarea>
+                <div class="form-hint">Analysis executes normalized text preprocessing, TF-IDF feature extraction, and lexicon rules.</div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <button type="submit" class="btn btn-primary" id="analyze-btn" style="padding: 0.75rem 1.75rem;">
+                    <span id="btn-icon">⚡</span> Analyze Message
+                </button>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">
+                    Data will be saved to MySQL tables: <code>messages</code> &amp; <code>detection_results</code>.
+                </span>
+            </div>
+        </form>
+    </div>
+
+    <!-- Prediction Results Display -->
+    {% if result %}
+    <div class="result-card {% if result.predicted_category == 'Cyberbullying' %}is-bullying{% else %}is-safe{% endif %}">
+        <div class="result-header">
+            <div>
+                <span style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">
+                    Classification Result (Message #{{ result.message_id }}):
+                </span>
+                <div style="margin-top: 0.35rem;">
+                    {% if result.predicted_category == 'Cyberbullying' %}
+                        <span class="badge badge-cyberbullying" style="font-size: 1.05rem; padding: 0.4rem 0.9rem;">
+                            🚨 Potential Cyberbullying Detected
+                        </span>
+                    {% else %}
+                        <span class="badge badge-non-cyberbullying" style="font-size: 1.05rem; padding: 0.4rem 0.9rem;">
+                            ✅ Non-Cyberbullying (Safe)
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="text-align: right;">
+                <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">AI Confidence Score:</span>
+                <div style="font-size: 1.6rem; font-weight: 800; color: {% if result.predicted_category == 'Cyberbullying' %}var(--danger){% else %}var(--success){% endif %};">
+                    {{ result.confidence_score }}%
+                </div>
+            </div>
+        </div>
+
+        <!-- Confidence Progress Bar -->
+        <div class="confidence-bar-bg">
+            <div class="confidence-bar-fill {% if result.predicted_category == 'Cyberbullying' %}fill-danger{% else %}fill-success{% endif %}" 
+                 style="width: {{ result.confidence_score }}%;"></div>
+        </div>
+
+        <!-- Subcategories & Flagged Keywords -->
+        {% if result.subcategories %}
+            <div style="margin-top: 1rem;">
+                <strong style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted);">Detected Harm Categories:</strong>
+                <div class="tag-list">
+                    {% for cat in result.subcategories %}
+                        <span class="tag-item">{{ cat }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if result.flagged_words %}
+            <div style="margin-top: 0.75rem;">
+                <strong style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted);">Triggered Terms / Phrases:</strong>
+                <div style="margin-top: 0.35rem;">
+                    {% for w in result.flagged_words %}
+                        <span style="display: inline-block; background: #fee2e2; color: #991b1b; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.85rem; margin-right: 0.4rem; font-family: monospace;">
+                            "{{ w }}"
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Plain English Explanation -->
+        <div style="margin-top: 1.25rem; padding: 1rem; background: white; border: 1px solid var(--border); border-radius: var(--radius-md);">
+            <strong style="display: block; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">
+                Model Explanation:
+            </strong>
+            <p style="font-size: 0.95rem; color: var(--text-main); line-height: 1.5;">
+                {{ result.explanation }}
+            </p>
+        </div>
+
+        <!-- Actions & Dispute Report Button -->
+        <div style="margin-top: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <span style="font-size: 0.82rem; color: #059669; font-weight: 600;">
+                ✓ Saved to database (Result ID #{{ result.result_id }})
+            </span>
+            <a href="{{ url_for('report_result', result_id=result.result_id) }}" class="btn btn-secondary btn-sm">
+                🚩 Report This Result (Dispute / Feedback)
+            </a>
+        </div>
+
+        <!-- Academic Disclaimer Box -->
+        <div class="disclaimer-box">
+            <strong>Prototype Disclaimer:</strong> {{ result.limitations }}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

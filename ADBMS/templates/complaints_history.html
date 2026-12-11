@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}My Complaints{% endblock %}
+
+{% block content %}
+{% set complaint_count = complaints|length %}
+{% set pending_count = complaints|selectattr('status', 'equalto', 'Pending Review')|list|length %}
+{% set investigation_count = complaints|selectattr('status', 'equalto', 'Under Investigation')|list|length %}
+{% set escalated_count = complaints|selectattr('status', 'equalto', 'Escalated to Cyber Cell')|list|length %}
+
+<section class="complaints-page">
+    <header class="complaints-hero">
+        <div class="complaints-hero-copy">
+            <div class="complaints-eyebrow"><span class="complaints-eyebrow-dot"></span> Complaint center</div>
+            <h1>Your complaint history</h1>
+            <p>Track the reports you’ve submitted and stay up to date on their progress.</p>
+            <div class="complaints-account">Signed in as <strong>{{ current_user.username }}</strong></div>
+        </div>
+        <a href="{{ url_for('complaint') }}" class="btn btn-primary complaints-new-button">
+            <span aria-hidden="true">＋</span> File a complaint
+        </a>
+        <div class="complaints-hero-mark" aria-hidden="true">⌂</div>
+    </header>
+
+    <section class="complaints-stats" aria-label="Complaint summary">
+        <article class="complaint-stat">
+            <span class="complaint-stat-icon stat-icon-blue" aria-hidden="true">▤</span>
+            <div><span class="complaint-stat-label">Total complaints</span><strong>{{ complaint_count }}</strong></div>
+        </article>
+        <article class="complaint-stat">
+            <span class="complaint-stat-icon stat-icon-amber" aria-hidden="true">◷</span>
+            <div><span class="complaint-stat-label">Pending review</span><strong>{{ pending_count }}</strong></div>
+        </article>
+        <article class="complaint-stat">
+            <span class="complaint-stat-icon stat-icon-violet" aria-hidden="true">⌕</span>
+            <div><span class="complaint-stat-label">Under investigation</span><strong>{{ investigation_count }}</strong></div>
+        </article>
+        <article class="complaint-stat">
+            <span class="complaint-stat-icon stat-icon-red" aria-hidden="true">↗</span>
+            <div><span class="complaint-stat-label">Escalated</span><strong>{{ escalated_count }}</strong></div>
+        </article>
+    </section>
+
+    <section class="complaints-panel">
+        <div class="complaints-panel-header">
+            <div>
+                <h2>Filed complaints</h2>
+                <p>Your reports and their latest recorded status.</p>
+            </div>
+            {% if complaint_count > 0 %}
+            <span class="complaints-total-pill">{{ complaint_count }} {{ 'report' if complaint_count == 1 else 'reports' }}</span>
+            {% endif %}
+        </div>
+
+        {% if complaint_count > 0 %}
+        <div class="complaints-table-wrap">
+            <table class="complaints-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Complaint</th>
+                        <th scope="col">Incident</th>
+                        <th scope="col">Classification</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Filed on</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in complaints %}
+                    <tr>
+                        <td data-label="Complaint">
+                            <span class="complaint-tracking-label">Tracking ID</span>
+                            <strong class="complaint-tracking-id">{{ row.tracking_id }}</strong>
+                            <span class="complaint-type">{{ row.complaint_type }}</span>
+                        </td>
+                        <td data-label="Incident">
+                            <strong class="complaint-incident-location">{{ row.incident_location }}</strong>
+                            <span class="complaint-incident-date">{{ row.incident_date }}{% if row.incident_time %} · {{ row.incident_time }}{% endif %}</span>
+                            <p class="complaint-description">{{ row.description }}</p>
+                            {% if row.cyberbullying_words %}
+                            <span class="complaint-flagged-words"><strong>Flagged terms:</strong> {{ row.cyberbullying_words }}</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Classification">
+                            {% if row.detected_category == 'Cyberbullying' %}
+                            <span class="complaint-classification classification-risk">{{ row.detected_category }}</span>
+                            <span class="complaint-confidence">{{ row.confidence_score }}% confidence</span>
+                            {% else %}
+                            <span class="complaint-classification classification-safe">Safe language</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Status">
+                            {% if row.status == 'Pending Review' %}
+                            <span class="complaint-status status-pending"><span></span>Pending review</span>
+                            {% elif row.status == 'Under Investigation' %}
+                            <span class="complaint-status status-investigating"><span></span>Under investigation</span>
+                            {% elif row.status == 'Escalated to Cyber Cell' %}
+                            <span class="complaint-status status-escalated"><span></span>Escalated</span>
+                            {% else %}
+                            <span class="complaint-status status-resolved"><span></span>Resolved</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Filed on">
+                            <span class="complaint-filed-date">{{ row.created_at.strftime('%b %d, %Y') if row.created_at else 'Recently' }}</span>
+                            {% if row.created_at %}<span class="complaint-filed-time">{{ row.created_at.strftime('%I:%M %p') }}</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="complaints-privacy-note"><span aria-hidden="true">♧</span> Your complaint information is private and visible only to you and authorized reviewers.</p>
+        {% else %}
+        <div class="complaints-empty-state">
+            <div class="complaints-empty-icon" aria-hidden="true">▤</div>
+            <h3>No complaints yet</h3>
+            <p>When you submit a complaint, its tracking details and status will appear here.</p>
+            <a href="{{ url_for('complaint') }}" class="btn btn-primary">File your first complaint</a>
+        </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

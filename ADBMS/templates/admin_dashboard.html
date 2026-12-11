@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: white; border: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="badge" style="background: rgba(255,255,255,0.2); color: white; margin-bottom: 0.5rem;">Moderation Console</span>
+            <h1 style="font-size: 1.85rem; font-weight: 800; margin-top: 0.25rem;">Administrator Operations &amp; ADBMS Metrics</h1>
+            <p style="color: #c7d2fe; font-size: 0.95rem; margin-top: 0.25rem;">
+                Live database analytics, aggregate calculations, multi-table relational joins, and report moderation.
+            </p>
+        </div>
+        <div>
+            <span class="badge badge-action-taken" style="font-size: 0.85rem;">🛡️ Admin: {{ current_user.username }}</span>
+        </div>
+    </div>
+</div>
+
+<!-- Key Performance Indicators (Aggregate SQL Queries) -->
+<div class="grid-4" style="margin-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+    <div class="stat-card stat-primary">
+        <div class="stat-icon">👥</div>
+        <div>
+            <div class="stat-val">{{ stats.total_users }}</div>
+            <div class="stat-lbl">Registered Users</div>
+        </div>
+    </div>
+
+    <div class="stat-card stat-secondary">
+        <div class="stat-icon" style="background: #e0f2fe; color: #0284c7;">💬</div>
+        <div>
+            <div class="stat-val">{{ stats.total_messages }}</div>
+            <div class="stat-lbl">Analyzed Messages</div>
+        </div>
+    </div>
+
+    <div class="stat-card stat-danger">
+        <div class="stat-icon">🚨</div>
+        <div>
+            <div class="stat-val">{{ stats.flagged_messages }}</div>
+            <div class="stat-lbl">Flagged Bullying</div>
+        </div>
+    </div>
+
+    <div class="stat-card stat-warning">
+        <div class="stat-icon">🚩</div>
+        <div>
+            <div class="stat-val">{{ stats.pending_reports }}</div>
+            <div class="stat-lbl">Pending Reports</div>
+        </div>
+    </div>
+
+    <div class="stat-card" style="border-color: #38bdf8; background: #0f172a;">
+        <div class="stat-icon" style="background: #0c4a6e; color: #38bdf8;">📄</div>
+        <div>
+            <div class="stat-val" style="color: #38bdf8;">{{ stats.total_complaints or 0 }}</div>
+            <div class="stat-lbl">Filed Complaints</div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 1: User Reports Queue (Dispute Review & Status Updates) -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">🚩 User Reports &amp; Escalation Queue</h2>
+            <p class="card-subtitle">Review disputed detection results submitted by users &bull; Demonstrates SQL <code>UPDATE</code> queries</p>
+        </div>
+        <span class="badge badge-pending">{{ reports_list|length }} Total Reports</span>
+    </div>
+
+    {% if reports_list and reports_list|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Report #</th>
+                    <th style="width: 120px;">Reported By</th>
+                    <th>Associated Message Text</th>
+                    <th style="width: 150px;">AI Prediction</th>
+                    <th>User's Dispute Reason</th>
+                    <th style="width: 130px;">Current Status</th>
+                    <th style="width: 190px;">Admin Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reports_list %}
+                <tr>
+                    <td><strong>#{{ r.report_id }}</strong></td>
+                    <td><strong>{{ r.reported_by_user }}</strong></td>
+                    <td style="max-width: 250px; word-break: break-word;">
+                        "{{ r.message_text }}"
+                    </td>
+                    <td>
+                        {% if r.predicted_category == 'Cyberbullying' %}
+                            <span class="badge badge-cyberbullying">🚨 Cyberbullying</span>
+                        {% else %}
+                            <span class="badge badge-non-cyberbullying">✅ Safe</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size: 0.85rem; color: #374151;">
+                        <em>"{{ r.reason }}"</em>
+                    </td>
+                    <td>
+                        {% if r.report_status == 'Pending' %}
+                            <span class="badge badge-pending">Pending</span>
+                        {% elif r.report_status == 'Reviewed' %}
+                            <span class="badge badge-reviewed">Reviewed</span>
+                        {% elif r.report_status == 'Action Taken' %}
+                            <span class="badge badge-action-taken">Action Taken</span>
+                        {% else %}
+                            <span class="badge badge-dismissed">Dismissed</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('update_report_status', report_id=r.report_id) }}" style="display: flex; gap: 0.35rem; align-items: center;">
+                            <select name="report_status" class="form-control" style="padding: 0.3rem 0.5rem; font-size: 0.8rem; width: auto;">
+                                <option value="Pending" {% if r.report_status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Reviewed" {% if r.report_status == 'Reviewed' %}selected{% endif %}>Reviewed</option>
+                                <option value="Action Taken" {% if r.report_status == 'Action Taken' %}selected{% endif %}>Action Taken</option>
+                                <option value="Dismissed" {% if r.report_status == 'Dismissed' %}selected{% endif %}>Dismissed</option>
+                            </select>
+                            <button type="submit" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.5rem;">
+                                Update
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p style="color: var(--text-muted); text-align: center; padding: 1.5rem;">No user reports submitted yet.</p>
+    {% endif %}
+</div>
+
+<!-- Section 1B: Filed Complaints Management (Cyber Crime Cell FIR Queue) -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">📄 Citizen Cyber Complaints &amp; Evidence Queue</h2>
+            <p class="card-subtitle">Official FIR complaints filed with AI detected cyberbullying words vs normal words</p>
+        </div>
+        <span class="badge badge-reviewed">{{ complaints_list|length }} Complaints</span>
+    </div>
+
+    {% if complaints_list and complaints_list|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 140px;">Tracking ID</th>
+                    <th style="width: 140px;">Complainant</th>
+                    <th style="width: 130px;">Type</th>
+                    <th>Incident Details &amp; Words</th>
+                    <th style="width: 140px;">AI Classification</th>
+                    <th style="width: 130px;">Current Status</th>
+                    <th style="width: 190px;">Update Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in complaints_list %}
+                <tr>
+                    <td>
+                        <strong style="color: #38bdf8; font-family: monospace;">{{ c.tracking_id }}</strong>
+                        <div style="font-size: 0.75rem; color: #64748b;">
+                            {{ c.created_at.strftime('%Y-%m-%d %H:%M') if c.created_at else '' }}
+                        </div>
+                    </td>
+                    <td>
+                        <strong>{{ c.complainant_name }}</strong>
+                        <div style="font-size: 0.78rem; color: #94a3b8;">{{ c.contact_info }}</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">🏛️ {{ c.police_station }}</div>
+                    </td>
+                    <td>
+                        <span class="badge badge-reviewed" style="font-size: 0.78rem;">{{ c.complaint_type }}</span>
+                    </td>
+                    <td style="max-width: 280px;">
+                        <div style="font-size: 0.85rem; color: #f1f5f9; font-weight: 500;">
+                            📍 {{ c.incident_location }}
+                        </div>
+                        <div style="font-size: 0.82rem; color: #94a3b8; margin-top: 0.2rem; line-height: 1.4;">
+                            {{ c.description }}
+                        </div>
+                        {% if c.cyberbullying_words %}
+                            <div style="margin-top: 0.35rem; font-size: 0.75rem; color: #f87171;">
+                                <strong>Toxic Words:</strong> {{ c.cyberbullying_words }}
+                            </div>
+                        {% endif %}
+                        {% if c.normal_words %}
+                            <div style="margin-top: 0.2rem; font-size: 0.75rem; color: #34d399;">
+                                <strong>Safe Words:</strong> {{ c.normal_words }}
+                            </div>
+                        {% endif %}
+                        {% if c.evidence_file %}
+                            <div style="margin-top: 0.35rem; font-size: 0.75rem; color: #38bdf8;">
+                                📎 Evidence: <code>{{ c.evidence_file }}</code>
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.detected_category == 'Cyberbullying' %}
+                            <span class="badge badge-danger-glow" style="font-size: 0.78rem;">🚨 Cyberbullying</span>
+                            <div style="font-size: 0.78rem; color: #f87171; margin-top: 0.2rem; font-weight: 700;">
+                                {{ c.confidence_score }}% Conf.
+                            </div>
+                        {% else %}
+                            <span class="badge badge-safe-glow" style="font-size: 0.78rem;">✅ Safe Language</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.status == 'Pending Review' %}
+                            <span class="badge badge-pending">Pending Review</span>
+                        {% elif c.status == 'Under Investigation' %}
+                            <span class="badge badge-reviewed">Under Investigation</span>
+                        {% elif c.status == 'Escalated to Cyber Cell' %}
+                            <span class="badge badge-danger-glow">Escalated to Cyber Cell</span>
+                        {% else %}
+                            <span class="badge badge-action-taken">Resolved</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('update_complaint_status', complaint_id=c.complaint_id) }}" style="display: flex; gap: 0.35rem; align-items: center;">
+                            <select name="status" class="form-control" style="font-size: 0.78rem; padding: 0.25rem 0.4rem; background: #0f172a; color: #f8fafc; border-color: #334155;">
+                                <option value="Pending Review" {% if c.status == 'Pending Review' %}selected{% endif %}>Pending Review</option>
+                                <option value="Under Investigation" {% if c.status == 'Under Investigation' %}selected{% endif %}>Under Investigation</option>
+                                <option value="Escalated to Cyber Cell" {% if c.status == 'Escalated to Cyber Cell' %}selected{% endif %}>Escalate Cyber Cell</option>
+                                <option value="Resolved" {% if c.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.55rem;">
+                                Save
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p style="color: var(--text-muted); text-align: center; padding: 1.5rem;">No complaints filed yet.</p>
+    {% endif %}
+</div>
+
+<!-- Section 2: Recent Submitted Messages & Detection Results (Multi-Table JOIN & Safe Deletion) -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">💬 Recent Analyzed Messages &amp; Detection Results</h2>
+            <p class="card-subtitle">Relational 3-Table <code>INNER JOIN</code> (<code>users</code> + <code>messages</code> + <code>detection_results</code>)</p>
+        </div>
+    </div>
+
+    {% if recent_detections and recent_detections|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Msg #</th>
+                    <th style="width: 120px;">Submitted By</th>
+                    <th>Message Text</th>
+                    <th style="width: 160px;">Classification</th>
+                    <th style="width: 100px;">Confidence</th>
+                    <th>Explanation &amp; Diagnostics</th>
+                    <th style="width: 120px;">Timestamp</th>
+                    <th style="width: 90px;">Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in recent_detections %}
+                <tr>
+                    <td><strong>#{{ item.message_id }}</strong></td>
+                    <td><strong>{{ item.username }}</strong></td>
+                    <td style="max-width: 250px; word-break: break-word;">
+                        "{{ item.message_text }}"
+                    </td>
+                    <td>
+                        {% if item.predicted_category == 'Cyberbullying' %}
+                            <span class="badge badge-cyberbullying">🚨 Cyberbullying</span>
+                        {% else %}
+                            <span class="badge badge-non-cyberbullying">✅ Safe</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ item.confidence_score }}%</strong>
+                    </td>
+                    <td style="font-size: 0.82rem; color: var(--text-muted); max-width: 280px;">
+                        {{ item.explanation }}
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--text-muted);">
+                        {{ item.detected_at.strftime('%Y-%m-%d %H:%M') if item.detected_at else 'Recent' }}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('delete_message', message_id=item.message_id) }}" class="confirm-delete-form">
+                            <button type="submit" class="btn btn-danger btn-sm" title="Delete message and demonstrate CASCADE delete" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                🗑️ Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p style="color: var(--text-muted); text-align: center; padding: 1.5rem;">No analyzed messages recorded.</p>
+    {% endif %}
+</div>
+
+<!-- Section 3: Registered User Accounts (Security Compliance: Never Exposing Passwords) -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">👥 Registered Accounts Directory</h2>
+            <p class="card-subtitle">Database Table: <code>users</code> &bull; Password hashes securely omitted from the query</p>
+        </div>
+        <span class="badge badge-reviewed">Total Accounts: {{ users_list|length }}</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">User ID</th>
+                    <th>Username</th>
+                    <th>Email Address</th>
+                    <th>System Role</th>
+                    <th>Account Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users_list %}
+                <tr>
+                    <td><strong>#{{ u.user_id }}</strong></td>
+                    <td><strong>{{ u.username }}</strong></td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        <span class="role-badge role-{{ u.role }}">{{ u.role }}</span>
+                    </td>
+                    <td style="font-size: 0.85rem; color: var(--text-muted);">
+                        {{ u.created_at.strftime('%Y-%m-%d %H:%M:%S') if u.created_at else 'N/A' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

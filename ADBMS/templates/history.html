@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}My Submissions{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">📜 My Submitted Messages &amp; Detection History</h2>
+            <p class="card-subtitle">Relational JOIN between <code>messages</code> and <code>detection_results</code> for user <strong>{{ current_user.username }}</strong></p>
+        </div>
+        <a href="{{ url_for('detect') }}" class="btn btn-primary btn-sm">
+            ➕ Analyze New Message
+        </a>
+    </div>
+
+    {% if submissions and submissions|length > 0 %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 70px;">Msg #</th>
+                    <th>Submitted Message Text</th>
+                    <th style="width: 170px;">Prediction</th>
+                    <th style="width: 110px;">Confidence</th>
+                    <th>Model Explanation</th>
+                    <th style="width: 130px;">Date &amp; Time</th>
+                    <th style="width: 120px;">Action / Report</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in submissions %}
+                <tr>
+                    <td><strong>#{{ row.message_id }}</strong></td>
+                    <td style="max-width: 280px; word-break: break-word;">
+                        "{{ row.message_text }}"
+                    </td>
+                    <td>
+                        {% if row.predicted_category == 'Cyberbullying' %}
+                            <span class="badge badge-cyberbullying">🚨 Cyberbullying</span>
+                        {% else %}
+                            <span class="badge badge-non-cyberbullying">✅ Safe</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if row.predicted_category == 'Cyberbullying' %}
+                            <strong class="history-confidence-risk">{{ row.confidence_score }}%</strong>
+                        {% else %}
+                            <strong class="history-confidence-safe">{{ row.confidence_score }}%</strong>
+                        {% endif %}
+                    </td>
+                    <td style="font-size: 0.85rem; color: var(--text-muted); max-width: 320px;">
+                        {{ row.explanation }}
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--text-muted);">
+                        {{ row.submitted_at.strftime('%Y-%m-%d %H:%M') if row.submitted_at else 'Recent' }}
+                    </td>
+                    <td>
+                        {% if row.report_id %}
+                            <span class="badge badge-pending">Reported ({{ row.report_status }})</span>
+                        {% else %}
+                            <a href="{{ url_for('report_result', result_id=row.result_id) }}" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
+                                🚩 Report
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 3rem 1rem;">
+        <div style="font-size: 3rem; margin-bottom: 0.5rem;">📂</div>
+        <h3>No Messages Analyzed Yet</h3>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+            You have not submitted any messages for classification yet.
+        </p>
+        <a href="{{ url_for('detect') }}" class="btn btn-primary">
+            🔍 Analyze Your First Message
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
